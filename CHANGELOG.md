@@ -1,6 +1,11 @@
 # Change Log
 
 ## [Unreleased][unreleased]
+### Added
+- Added support for predis 3
+
+### Fixed
+- PredisDriver retries commands also after predis 3 connection errors and timeouts (`StreamInitException`, `TimeoutException`)
 
 ## [1.10.0] - 2026-10-06
 ### Added

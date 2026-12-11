@@ -2,7 +2,6 @@
 
 namespace RedisProxy\Driver;
 
-use Predis\Connection\ConnectionException;
 use Predis\Response\Status;
 use RedisProxy\ConnectionFactory\PredisConnectionFactory;
 use RedisProxy\ConnectionFactory\Serializers;
@@ -15,6 +14,17 @@ use Throwable;
 
 class PredisDriver implements Driver
 {
+    /**
+     * Predis exceptions after which the command is retried (connection pool decides via handleFailed()).
+     * Class names are strings because TimeoutException and StreamInitException exist only since predis 3,
+     * where they replaced ConnectionException for read/write timeouts and failed connects.
+     */
+    private const RETRYABLE_EXCEPTIONS = [
+        'Predis\\Connection\\ConnectionException',
+        'Predis\\TimeoutException',
+        'Predis\\Connection\\Resource\\Exception\\StreamInitException',
+    ];
+
     private ConnectionPool $connectionPool;
 
     private ?PredisConnectionFactory $connectionFactory = null;
@@ -70,7 +80,7 @@ class PredisDriver implements Driver
             } catch (RedisProxyException $e) {
                 throw $e;
             } catch (Throwable $t) {
-                if (!$t instanceof ConnectionException || !$this->connectionPool->handleFailed(++$attempt)) {
+                if (!$this->isRetryable($t) || !$this->connectionPool->handleFailed(++$attempt)) {
                     throw new RedisProxyException("Error for command '$command', use getPrevious() for more info", 1484162284, $t);
                 }
             }
@@ -233,6 +243,16 @@ class PredisDriver implements Driver
     public function connectionReset(): void
     {
         $this->connectionPool->resetConnection();
+    }
+
+    private function isRetryable(Throwable $t): bool
+    {
+        foreach (self::RETRYABLE_EXCEPTIONS as $exceptionClass) {
+            if (is_a($t, $exceptionClass)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

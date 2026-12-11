@@ -523,37 +523,38 @@ abstract class BaseDriverTest extends TestCase
         self::assertTrue($this->redisProxy->mset($keys));
         self::assertEquals(1000, $this->redisProxy->dbsize());
 
-        $count = 0;
+        // SCAN may return the same element more than once, so count unique ones
+        $found = [];
         $iterator = null;
         while ($scanKeys = $this->redisProxy->scan($iterator, null, 100)) {
-            $count += count($scanKeys);
+            $found += array_fill_keys($scanKeys, true);
             foreach ($scanKeys as $key) {
                 self::assertTrue(strpos($key, 'my_key_') === 0);
             }
         }
-        self::assertEquals(1000, $count);
+        self::assertCount(1000, $found);
         self::assertEquals(0, $iterator);
 
-        $count = 0;
+        $found = [];
         $iterator = null;
         while ($scanKeys = $this->redisProxy->scan($iterator, 'my_key_1*', 100)) {
-            $count += count($scanKeys);
+            $found += array_fill_keys($scanKeys, true);
             foreach ($scanKeys as $key) {
                 self::assertTrue(strpos($key, 'my_key_1') === 0);
             }
         }
-        self::assertEquals(111, $count);
+        self::assertCount(111, $found);
         self::assertEquals(0, $iterator);
 
-        $count = 0;
+        $found = [];
         $iterator = null;
         while ($scanKeys = $this->redisProxy->scan($iterator, '*1*', 100)) {
-            $count += count($scanKeys);
+            $found += array_fill_keys($scanKeys, true);
             foreach ($scanKeys as $key) {
                 self::assertTrue(strpos($key, '1') !== false);
             }
         }
-        self::assertEquals(271, $count);
+        self::assertCount(271, $found);
         self::assertEquals(0, $iterator);
     }
 
@@ -804,40 +805,41 @@ abstract class BaseDriverTest extends TestCase
         self::assertTrue($this->redisProxy->hmset('my_hash_key', $members));
         self::assertEquals(1000, $this->redisProxy->hlen('my_hash_key'));
 
-        $count = 0;
+        // SCAN may return the same element more than once, so count unique ones
+        $found = [];
         $iterator = null;
         while ($hscanMembers = $this->redisProxy->hscan('my_hash_key', $iterator, null, 100)) {
-            $count += count($hscanMembers);
+            $found += array_fill_keys(array_keys($hscanMembers), true);
             foreach ($hscanMembers as $field => $value) {
                 self::assertTrue(strpos($field, 'my_field_') === 0);
                 self::assertTrue(strpos($value, 'my_value_') === 0);
             }
         }
-        self::assertEquals(1000, $count);
+        self::assertCount(1000, $found);
         self::assertEquals(0, $iterator);
 
-        $count = 0;
+        $found = [];
         $iterator = null;
         while ($hscanMembers = $this->redisProxy->hscan('my_hash_key', $iterator, 'my_field_1*', 100)) {
-            $count += count($hscanMembers);
+            $found += array_fill_keys(array_keys($hscanMembers), true);
             foreach ($hscanMembers as $field => $value) {
                 self::assertTrue(strpos($field, 'my_field_1') === 0);
                 self::assertTrue(strpos($value, 'my_value_1') === 0);
             }
         }
-        self::assertEquals(111, $count);
+        self::assertCount(111, $found);
         self::assertEquals(0, $iterator);
 
-        $count = 0;
+        $found = [];
         $iterator = null;
         while ($hscanMembers = $this->redisProxy->hscan('my_hash_key', $iterator, '*1*', 100)) {
-            $count += count($hscanMembers);
+            $found += array_fill_keys(array_keys($hscanMembers), true);
             foreach ($hscanMembers as $field => $value) {
                 self::assertTrue(strpos($field, '1') !== false);
                 self::assertTrue(strpos($value, '1') !== false);
             }
         }
-        self::assertEquals(271, $count);
+        self::assertCount(271, $found);
         self::assertEquals(0, $iterator);
     }
 
@@ -914,37 +916,38 @@ abstract class BaseDriverTest extends TestCase
         self::assertEquals(1000, $this->redisProxy->sadd('my_set_key', $members));
         self::assertEquals(1000, $this->redisProxy->scard('my_set_key'));
 
-        $count = 0;
+        // SCAN may return the same element more than once, so count unique ones
+        $found = [];
         $iterator = null;
         while ($sscanMembers = $this->redisProxy->sscan('my_set_key', $iterator, null, 100)) {
-            $count += count($sscanMembers);
+            $found += array_fill_keys($sscanMembers, true);
             foreach ($sscanMembers as $sscanMember) {
                 self::assertTrue(strpos($sscanMember, 'member_') === 0);
             }
         }
-        self::assertEquals(1000, $count);
+        self::assertCount(1000, $found);
         self::assertEquals(0, $iterator);
 
-        $count = 0;
+        $found = [];
         $iterator = null;
         while ($sscanMembers = $this->redisProxy->sscan('my_set_key', $iterator, 'member_1*', 100)) {
-            $count += count($sscanMembers);
+            $found += array_fill_keys($sscanMembers, true);
             foreach ($sscanMembers as $sscanMember) {
                 self::assertTrue(strpos($sscanMember, 'member_1') === 0);
             }
         }
-        self::assertEquals(111, $count);
+        self::assertCount(111, $found);
         self::assertEquals(0, $iterator);
 
-        $count = 0;
+        $found = [];
         $iterator = null;
         while ($sscanMembers = $this->redisProxy->sscan('my_set_key', $iterator, '*1*', 100)) {
-            $count += count($sscanMembers);
+            $found += array_fill_keys($sscanMembers, true);
             foreach ($sscanMembers as $sscanMember) {
                 self::assertTrue(strpos($sscanMember, '1') !== false);
             }
         }
-        self::assertEquals(271, $count);
+        self::assertCount(271, $found);
         self::assertEquals(0, $iterator);
     }
 
@@ -1282,38 +1285,39 @@ abstract class BaseDriverTest extends TestCase
         self::assertEquals(1000, $this->redisProxy->zadd('my_sorted_set_key', $members));
         self::assertEquals(1000, $this->redisProxy->zcard('my_sorted_set_key'));
 
-        $count = 0;
+        // SCAN may return the same element more than once, so count unique ones
+        $found = [];
         $iterator = null;
         while ($zscanMembers = $this->redisProxy->zscan('my_sorted_set_key', $iterator, null, 100)) {
-            $count += count($zscanMembers);
+            $found += array_fill_keys(array_keys($zscanMembers), true);
             foreach ($zscanMembers as $zscanMember => $score) {
                 self::assertTrue(strpos($zscanMember, 'member_') === 0);
             }
         }
-        self::assertEquals(1000, $count);
+        self::assertCount(1000, $found);
         self::assertEquals(0, $iterator);
 
-        $count = 0;
+        $found = [];
         $iterator = null;
         while ($zscanMembers = $this->redisProxy->zscan('my_sorted_set_key', $iterator, 'member_1*', 100)) {
-            $count += count($zscanMembers);
+            $found += array_fill_keys(array_keys($zscanMembers), true);
             foreach ($zscanMembers as $zscanMember => $score) {
                 self::assertTrue(strpos($zscanMember, 'member_1') === 0);
             }
         }
-        self::assertEquals(111, $count);
+        self::assertCount(111, $found);
         self::assertEquals(0, $iterator);
 
-        $count = 0;
+        $found = [];
         $iterator = null;
         $maxScore = 0;
         while ($zscanMembers = $this->redisProxy->zscan('my_sorted_set_key', $iterator, '*1*', 100)) {
-            $count += count($zscanMembers);
+            $found += array_fill_keys(array_keys($zscanMembers), true);
             foreach ($zscanMembers as $zscanMember => $score) {
                 self::assertTrue(strpos($zscanMember, '1') !== false);
             }
         }
-        self::assertEquals(271, $count);
+        self::assertCount(271, $found);
         self::assertEquals(0, $iterator);
     }
 
