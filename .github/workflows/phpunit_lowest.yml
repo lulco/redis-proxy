@@ -13,8 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         php: [ '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6' ]
+        predis: [ '^1.1', '^2.0', '^3.0' ]
 
-    name: PHPunit with lowest dependencies - PHP ${{ matrix.php }}
+    name: PHPunit with lowest dependencies - PHP ${{ matrix.php }}, predis ${{ matrix.predis }}
+
+    env:
+      # every predis release up to 3.7.0 has a security advisory and Composer refuses to install it;
+      # predis is only a dev dependency used to test older branches, so blocking is turned off here
+      COMPOSER_NO_SECURITY_BLOCKING: 1
 
     services:
       redis:
@@ -30,6 +36,9 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
+
+      - name: Use predis ${{ matrix.predis }}
+        run: composer require --dev --no-update "predis/predis:${{ matrix.predis }}"
 
       - name: Composer update
         run: composer update --prefer-lowest --no-progress --no-interaction
