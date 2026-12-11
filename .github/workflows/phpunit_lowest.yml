@@ -17,11 +17,6 @@ jobs:
 
     name: PHPunit with lowest dependencies - PHP ${{ matrix.php }}, predis ${{ matrix.predis }}
 
-    env:
-      # every predis release up to 3.7.0 has a security advisory and Composer refuses to install it;
-      # predis is only a dev dependency used to test older branches, so blocking is turned off here
-      COMPOSER_NO_SECURITY_BLOCKING: 1
-
     services:
       redis:
         image: redis
@@ -40,8 +35,10 @@ jobs:
       - name: Use predis ${{ matrix.predis }}
         run: composer require --dev --no-update "predis/predis:${{ matrix.predis }}"
 
+      # every predis release up to 3.7.0 has a security advisory and Composer refuses to install it;
+      # predis is only a dev dependency used to test older branches, so blocking is turned off here
       - name: Composer update
-        run: composer update --prefer-lowest --no-progress --no-interaction
+        run: composer update --prefer-lowest --no-security-blocking --no-progress --no-interaction
 
       - name: PHPunit
         run: vendor/bin/phpunit --coverage-text
